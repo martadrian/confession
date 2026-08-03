@@ -3,11 +3,8 @@
   "builds": [
     {
       "src": "api/index.js",
-      "use": "@vercel/node"
-    },
-    {
-      "src": "public/**",
-      "use": "@vercel/static"
+      "use": "@vercel/node",
+      "config": { "includeFiles": ["db.js"] }
     }
   ],
   "routes": [
@@ -16,12 +13,16 @@
       "dest": "api/index.js"
     },
     {
-      "src": "/(.*\\.(js|css|html|ico|png|jpg|svg|woff|woff2|ttf))",
-      "dest": "public/$1"
+      "src": "/styles.css",
+      "dest": "/public/styles.css"
+    },
+    {
+      "src": "/app.js",
+      "dest": "/public/app.js"
     },
     {
       "src": "/(.*)",
-      "dest": "public/index.html"
+      "dest": "/public/index.html"
     }
   ]
 }
