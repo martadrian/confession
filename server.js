@@ -9,7 +9,7 @@ const express      = require('express');
 const helmet       = require('helmet');
 const compression  = require('compression');
 const rateLimit    = require('express-rate-limit');
-const DOMPurify    = require('isomorphic-dompurify');
+const sanitizeHtml = require('sanitize-html');
 
 const db = require('./db');
 
@@ -120,7 +120,7 @@ function sanitizeConfession(raw) {
   if (typeof raw !== 'string') return '';
 
   // Strip ALL HTML — no tags are meaningful in a confession
-  let clean = DOMPurify.sanitize(raw, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+  let clean = sanitizeHtml(raw, { allowedTags: [], allowedAttributes: {} });
 
   // Remove null bytes and non-printable control characters (except newlines/tabs)
   clean = clean.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
