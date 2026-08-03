@@ -1,0 +1,6 @@
+@echo off
+echo Cleaning old node_modules...
+rmdir /s /q node_modules
+echo Installing fresh...
+"C:\Program Files\nodejs\npm.cmd" install
+echo Done.

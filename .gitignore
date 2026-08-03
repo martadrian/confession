@@ -1,0 +1,8 @@
+node_modules/
+certs/
+confessions.db
+confessions.db-shm
+confessions.db-wal
+*.db
+*.pem
+.env

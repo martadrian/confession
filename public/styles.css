@@ -1,0 +1,433 @@
+/* ── Variables ──────────────────────────────────────────────────────────────── */
+:root {
+  --bg:        #030303;
+  --text:      #d8d8d8;
+  --muted:     #4c4c4c;
+  --accent:    #8c8c8c;
+  --border:    #1a1a1a;
+  --font-mono: 'Space Mono', monospace;
+
+  /* Spacing scale */
+  --sp-xs: 0.5rem;
+  --sp-sm: 1rem;
+  --sp-md: 1.5rem;
+  --sp-lg: 2rem;
+  --sp-xl: 2.5rem;
+}
+
+/* ── Reset ──────────────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────────── */
+html {
+  font-size: 16px;
+  /* Prevent font boost on mobile */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  min-height: 100dvh; /* dynamic viewport height — handles mobile browser bars */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+  /* Safe area insets for notched phones */
+  padding: env(safe-area-inset-top)
+           env(safe-area-inset-right)
+           env(safe-area-inset-bottom)
+           env(safe-area-inset-left);
+}
+
+/* ── Atmospheric overlays ───────────────────────────────────────────────────── */
+#noise-overlay {
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 10;
+}
+
+#crt-scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0,0,0,0.18) 2px,
+    rgba(0,0,0,0.18) 4px
+  );
+  pointer-events: none;
+  z-index: 9;
+}
+
+#crt-vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.82) 100%);
+  pointer-events: none;
+  z-index: 11;
+  box-shadow: inset 0 0 80px rgba(0,0,0,0.9);
+}
+
+/* Subtle CRT flicker — reduced motion respected */
+@media (prefers-reduced-motion: no-preference) {
+  .crt-enabled { animation: crt-flicker 0.25s infinite; }
+}
+@keyframes crt-flicker {
+  0%   { opacity: 0.985; }
+  50%  { opacity: 1; }
+  100% { opacity: 0.99; }
+}
+
+/* ── Canvas layers ──────────────────────────────────────────────────────────── */
+#canvas-waveform {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 300px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.25;
+}
+
+#canvas-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+/* ── App shell ──────────────────────────────────────────────────────────────── */
+#app {
+  position: relative;
+  width: min(600px, calc(100vw - var(--sp-md) * 2));
+  /* Vertical scroll within app shell when content is taller than viewport */
+  max-height: calc(100dvh - var(--sp-md) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--sp-xl) var(--sp-lg);
+  z-index: 5;
+  background: rgba(5,5,5,0.45);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+  /* Scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+#app::-webkit-scrollbar       { width: 4px; }
+#app::-webkit-scrollbar-track { background: transparent; }
+#app::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── Screen transitions ─────────────────────────────────────────────────────── */
+.screen {
+  display: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.7s cubic-bezier(0.16,1,0.3,1),
+              transform 0.7s cubic-bezier(0.16,1,0.3,1);
+}
+
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-lg);
+  text-align: center;
+}
+
+/* ── Typography ─────────────────────────────────────────────────────────────── */
+.typewriter-title {
+  font-size: clamp(1.1rem, 4vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  text-shadow: 0 0 2px var(--text);
+}
+
+.cursor {
+  color: var(--accent);
+  animation: blink 1.2s infinite steps(1);
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.warning-text {
+  font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+  line-height: 2;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.section-title {
+  font-size: clamp(0.95rem, 3vw, 1.15rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 2px var(--text);
+}
+
+.instruction-text {
+  font-size: clamp(0.72rem, 2.2vw, 0.8rem);
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ── Reciprocity indicator ──────────────────────────────────────────────────── */
+.reciprocity-indicator {
+  font-size: clamp(0.7rem, 2vw, 0.8rem);
+  color: var(--muted);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  letter-spacing: 0.12em;
+  flex-wrap: wrap;
+}
+
+#progress-dots {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ── Confession display ─────────────────────────────────────────────────────── */
+.confession-container {
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: rgba(0,0,0,0.3);
+  padding: var(--sp-lg);
+  border-radius: 4px;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+}
+
+.confession-text {
+  font-size: clamp(0.85rem, 2.5vw, 1rem);
+  line-height: 1.7;
+  font-style: italic;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.confession-text.reveal { opacity: 1; }
+
+/* ── Textarea ───────────────────────────────────────────────────────────────── */
+.input-container {
+  position: relative;
+  width: 100%;
+}
+
+textarea {
+  width: 100%;
+  /* Fixed height on desktop, flexible on mobile */
+  height: clamp(120px, 25vw, 160px);
+  background: rgba(0,0,0,0.2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  padding: var(--sp-sm);
+  padding-bottom: 2rem; /* room for char counter */
+  resize: vertical;
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  /* Prevent zoom on focus in iOS */
+  font-size: max(16px, clamp(0.85rem, 2.5vw, 0.95rem));
+}
+
+textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(255,255,255,0.02);
+}
+
+.char-counter {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font-size: 0.72rem;
+  color: var(--muted);
+  transition: color 0.3s ease;
+  pointer-events: none;
+}
+
+.char-counter.near-limit { color: #a05050; }
+
+/* ── Buttons ────────────────────────────────────────────────────────────────── */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+
+.button-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+
+.btn {
+  background: transparent;
+  border: 1px solid var(--text);
+  color: var(--text);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  font-size: clamp(0.7rem, 2vw, 0.8rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 0.85rem 1.5rem;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  outline: none;
+  /* Full width on small screens */
+  width: min(260px, 100%);
+  /* Minimum touch target */
+  min-height: 44px;
+  /* Prevent double-tap zoom on mobile */
+  touch-action: manipulation;
+}
+
+.btn:hover:not(:disabled),
+.btn:focus-visible:not(:disabled) {
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 0 15px rgba(220,220,220,0.1);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  border-color: var(--muted);
+  color: var(--muted);
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-secondary:focus-visible:not(:disabled) {
+  background: var(--muted);
+  color: var(--bg);
+  border-color: var(--muted);
+  box-shadow: none;
+}
+
+/* ── Success screen ─────────────────────────────────────────────────────────── */
+.success-icon {
+  font-size: 3rem;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.success-text {
+  font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+  line-height: 2;
+}
+
+/* ── Error banner ───────────────────────────────────────────────────────────── */
+#error-banner {
+  position: fixed;
+  bottom: var(--sp-md);
+  left: 50%;
+  transform: translateX(-50%) translateY(calc(100% + var(--sp-md)));
+  background: rgba(120, 40, 40, 0.92);
+  color: #e8c8c8;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 4px;
+  border: 1px solid rgba(200,100,100,0.3);
+  max-width: min(500px, calc(100vw - var(--sp-lg) * 2));
+  text-align: center;
+  z-index: 100;
+  transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+  pointer-events: none;
+}
+
+#error-banner.visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Mobile tweaks (portrait phones) ────────────────────────────────────────── */
+@media (max-width: 480px) {
+  #app {
+    padding: var(--sp-md) var(--sp-sm);
+    border-left: none;
+    border-right: none;
+    border-radius: 0;
+    width: 100%;
+    max-height: 100dvh;
+  }
+
+  .content-wrapper {
+    gap: var(--sp-md);
+  }
+
+  .confession-container {
+    min-height: 110px;
+    padding: var(--sp-sm);
+  }
+
+  textarea {
+    height: 130px;
+  }
+}
+
+/* ── Landscape phone ─────────────────────────────────────────────────────────── */
+@media (max-height: 500px) and (orientation: landscape) {
+  #app {
+    padding: var(--sp-sm) var(--sp-md);
+  }
+
+  .content-wrapper {
+    gap: var(--sp-sm);
+  }
+
+  .confession-container {
+    min-height: 80px;
+  }
+
+  textarea {
+    height: 90px;
+  }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .screen {
+    transition: opacity 0.3s ease;
+    transform: none !important;
+  }
+  .btn { transition: none; }
+  .cursor { animation: none; }
+}

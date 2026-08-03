@@ -1,0 +1,17 @@
+{
+  "name": "digital-confessional-booth",
+  "version": "2.0.0",
+  "description": "The Digital Confessional Booth - ephemeral anonymous secret sharing",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "node api/index.js",
+    "dev": "node api/index.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.0",
+    "express": "^4.18.3",
+    "express-rate-limit": "^7.2.0",
+    "helmet": "^7.1.0",
+    "isomorphic-dompurify": "^2.4.0"
+  }
+}

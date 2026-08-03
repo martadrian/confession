@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#030303">
+  <meta name="description" content="An ephemeral confessional. What is read is lost forever.">
+  <!-- Prevent caching of the HTML shell -->
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>The Digital Confessional Booth</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body class="crt-enabled">
+
+  <!-- Atmospheric overlays -->
+  <div id="noise-overlay"   aria-hidden="true"></div>
+  <div id="crt-scanlines"   aria-hidden="true"></div>
+  <div id="crt-vignette"    aria-hidden="true"></div>
+
+  <!-- Background canvases -->
+  <canvas id="canvas-waveform"  aria-hidden="true"></canvas>
+  <canvas id="canvas-particles" aria-hidden="true"></canvas>
+
+  <!-- Error banner (slides up from bottom) -->
+  <div id="error-banner" role="alert" aria-live="assertive"></div>
+
+  <main id="app">
+
+    <!-- Screen 1: Landing -->
+    <section id="screen-landing" class="screen active" aria-label="Welcome">
+      <div class="content-wrapper">
+        <h1 class="typewriter-title">
+          The Digital Confessional Booth<span class="cursor" aria-hidden="true">_</span>
+        </h1>
+        <p class="warning-text">
+          What is spoken here is never saved.<br>
+          What is read is lost forever.
+        </p>
+        <div class="actions">
+          <button id="btn-enter" class="btn">Step into the Void</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 2: Reader (Consumption / Toll Gate) -->
+    <section id="screen-reader" class="screen" aria-label="Read a confession">
+      <div class="content-wrapper">
+        <div class="reciprocity-indicator" aria-label="Reading progress">
+          <span class="label">Reciprocity Gate:</span>
+          <span id="progress-dots" aria-live="polite">[ _ _ _ ]</span>
+        </div>
+
+        <div class="confession-container">
+          <p id="confession-text" class="confession-text" aria-live="polite">...</p>
+        </div>
+
+        <div class="actions">
+          <button id="btn-absorb" class="btn" disabled>Absorbing...</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Writer (Submission) -->
+    <section id="screen-writer" class="screen" aria-label="Submit your confession">
+      <div class="content-wrapper">
+        <h2 class="section-title">Unburden Yourself</h2>
+        <p class="instruction-text">
+          Your secret will join the unread pool.<br>
+          Alternatively, you may leave without speaking.
+        </p>
+
+        <div class="input-container">
+          <label for="confession-input" class="sr-only">Your confession (max 280 characters)</label>
+          <textarea
+            id="confession-input"
+            maxlength="280"
+            placeholder="Whisper your truth to the void..."
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+          ></textarea>
+          <div class="char-counter" aria-live="polite">
+            <span id="char-count">0</span>/280
+          </div>
+        </div>
+
+        <div class="actions button-group">
+          <button id="btn-submit"  class="btn"           disabled>Whisper to the Void</button>
+          <button id="btn-depart"  class="btn btn-secondary">Depart in Silence</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 4: Success -->
+    <section id="screen-success" class="screen" aria-label="Confession sent">
+      <div class="content-wrapper">
+        <div class="success-icon" aria-hidden="true">†</div>
+        <p class="success-text">
+          Your secret has dissolved into the dark.<br>
+          It is gone from your shoulders now.
+        </p>
+        <div class="actions">
+          <button id="btn-reset" class="btn">Return to Silence</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Visually hidden utility class for screen readers -->
+  <style>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+
+  <script src="app.js"></script>
+</body>
+</html>
