@@ -4,7 +4,6 @@
 const express      = require('express');
 const helmet       = require('helmet');
 const rateLimit    = require('express-rate-limit');
-const sanitizeHtml = require('sanitize-html');
 const path         = require('path');
 
 const db = require('../db');
@@ -84,8 +83,18 @@ async function ensureDb(req, res, next) {
 // ── Sanitization ──────────────────────────────────────────────────────────────
 function sanitizeConfession(raw) {
   if (typeof raw !== 'string') return '';
-  let clean = sanitizeHtml(raw, { allowedTags: [], allowedAttributes: {} });
+  // Strip all HTML tags and decode common HTML entities
+  let clean = raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&nbsp;/g, ' ');
+  // Remove null bytes and non-printable control characters (keep newlines/tabs)
   clean = clean.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+  // Normalise line endings, collapse excessive whitespace
   clean = clean.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
   clean = clean.replace(/\n{3,}/g, '\n\n');
   clean = clean.replace(/[ \t]{2,}/g, ' ');
