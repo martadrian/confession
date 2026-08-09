@@ -1,4 +1,4 @@
-// db.js - Upstash Redis storage (via Vercel Integration)
+// db.js - Upstash Redis storage
 'use strict';
 
 const { Redis } = require('@upstash/redis');
