@@ -49,14 +49,6 @@ const purgeLimiter = rateLimit({
   message: { error: 'Too many purge requests.' }
 });
 
-const writeLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  max: 1,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'The void is saturated. Whisper again in a few minutes.' }
-});
-
 // ── DB init middleware ────────────────────────────────────────────────────────
 let dbInitialized = false;
 let dbInitPromise  = null;
@@ -139,7 +131,8 @@ app.post('/api/confessions/read', ensureDb, purgeLimiter, async (req, res) => {
   }
 });
 
-app.post('/api/confessions/write', ensureDb, writeLimiter, async (req, res) => {
+// No write limiter: a whisper may be cast at any time.
+app.post('/api/confessions/write', ensureDb, async (req, res) => {
   const rawText = (req.body || {}).text;
   if (!rawText || typeof rawText !== 'string') {
     return res.status(400).json({ error: 'A whisper cannot be empty.' });
