@@ -131,6 +131,14 @@ app.post('/api/confessions/read', ensureDb, purgeLimiter, async (req, res) => {
   }
 });
 
+const reportLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many reports. The booth needs a moment.' }
+});
+
 // No write limiter: a whisper may be cast at any time.
 app.post('/api/confessions/write', ensureDb, async (req, res) => {
   const rawText = (req.body || {}).text;
@@ -144,12 +152,34 @@ app.post('/api/confessions/write', ensureDb, async (req, res) => {
   if (clean.length > 280) {
     return res.status(400).json({ error: 'Your secret is too long. 280 characters maximum.' });
   }
+  // The hand that wrote it: an anonymous token the app invents once on the phone.
+  const rawAuthor = (req.body || {}).author;
+  const author = typeof rawAuthor === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(rawAuthor)
+    ? rawAuthor
+    : null;
+
   try {
-    const id = await db.addConfession(clean);
+    const id = await db.addConfession(clean, author);
     return res.json({ success: true, id });
   } catch (err) {
     console.error('[POST /api/confessions/write]', err);
     return res.status(500).json({ error: 'The void refused your whisper. Try again.' });
+  }
+});
+
+// A reader flags a whisper. Three flags against the same whisper silence its
+// author for a month, without the author ever being told.
+app.post('/api/confessions/report', ensureDb, reportLimiter, async (req, res) => {
+  const { id } = req.body || {};
+  if (!id || typeof id !== 'string' || !UUID_RE.test(id.trim())) {
+    return res.status(400).json({ error: 'Invalid or missing confession ID.' });
+  }
+  try {
+    const result = await db.reportConfession(id.trim());
+    return res.json({ success: true, reports: result.reports, silenced: result.silenced });
+  } catch (err) {
+    console.error('[POST /api/confessions/report]', err);
+    return res.status(500).json({ error: 'The report did not reach the void.' });
   }
 });
 

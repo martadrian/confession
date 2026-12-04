@@ -39,6 +39,16 @@ class SeedPool {
         return Confession(id = "local-$issued", text = queue.removeFirst())
     }
 
+    /**
+     * The whisper of the day: the same one for everyone, chosen by the date, so
+     * the booth always has a card to deal even when nothing else is left.
+     */
+    fun daily(): Confession {
+        val day = java.time.LocalDate.now().toEpochDay()
+        val index = Math.floorMod(day, SEEDS.size.toLong()).toInt()
+        return Confession(id = "daily-$day", text = SEEDS[index])
+    }
+
     private companion object {
         val SEEDS = listOf(
 ${ktLines}

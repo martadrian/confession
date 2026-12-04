@@ -8,6 +8,10 @@ const TTL_HOURS   = 72;
 const TTL_SECONDS = TTL_HOURS * 3600;
 const MIN_POOL    = 60;
 
+// Three reports against one whisper silence the hand that wrote it for a month.
+const REPORTS_TO_SILENCE = 3;
+const SILENCE_SECONDS    = 30 * 24 * 3600;
+
 // Key conventions:
 //   confession:{id}       → { id, text, createdAt } (with TTL)
 //   confessions:index     → Redis Set of all active confession IDs
@@ -372,16 +376,45 @@ async function releaseConfession(id) {
   await getRedis().del(`inflight:${id}`);
 }
 
-async function addConfession(text) {
+async function addConfession(text, author) {
   const redis = getRedis();
   const id    = generateId();
+
+  // A silenced hand still gets a receipt, so it cannot tell. Its whisper is
+  // simply never kept, and therefore never dealt to anyone.
+  if (author && await redis.exists(`silenced:${author}`)) {
+    return id;
+  }
+
   await redis.set(`confession:${id}`, {
     id,
     text,
+    author: author || null,
     createdAt: nowSec()
   }, { ex: TTL_SECONDS });
   await redis.sadd('confessions:index', id);
   return id;
+}
+
+/**
+ * Counts a report against a whisper. On the third one, the hand that wrote it
+ * is silenced for a month — silently, so it keeps writing into nothing.
+ */
+async function reportConfession(id) {
+  const redis      = getRedis();
+  const confession = await redis.get(`confession:${id}`);
+  if (!confession) return { reports: 0, silenced: false };
+
+  const key   = `reports:${id}`;
+  const count = await redis.incr(key);
+  await redis.expire(key, TTL_SECONDS);
+
+  let silenced = false;
+  if (count >= REPORTS_TO_SILENCE && confession.author) {
+    await redis.set(`silenced:${confession.author}`, nowSec(), { ex: SILENCE_SECONDS });
+    silenced = true;
+  }
+  return { reports: count, silenced };
 }
 
 async function countAvailable() {
@@ -401,6 +434,7 @@ module.exports = {
   purgeConfession,
   releaseConfession,
   addConfession,
+  reportConfession,
   countAvailable,
   runMaintenance
 };
