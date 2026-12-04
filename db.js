@@ -8,9 +8,9 @@ const TTL_HOURS   = 72;
 const TTL_SECONDS = TTL_HOURS * 3600;
 const MIN_POOL    = 60;
 
-// Three reports against one whisper silence the hand that wrote it for a month.
+// Three reports against one whisper silence the hand that wrote it for a week.
 const REPORTS_TO_SILENCE = 3;
-const SILENCE_SECONDS    = 30 * 24 * 3600;
+const SILENCE_SECONDS    = 7 * 24 * 3600;
 
 // Key conventions:
 //   confession:{id}       → { id, text, createdAt } (with TTL)

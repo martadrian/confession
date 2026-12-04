@@ -168,7 +168,7 @@ app.post('/api/confessions/write', ensureDb, async (req, res) => {
 });
 
 // A reader flags a whisper. Three flags against the same whisper silence its
-// author for a month, without the author ever being told.
+// author for a week, without the author ever being told.
 app.post('/api/confessions/report', ensureDb, reportLimiter, async (req, res) => {
   const { id } = req.body || {};
   if (!id || typeof id !== 'string' || !UUID_RE.test(id.trim())) {
