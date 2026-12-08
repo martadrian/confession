@@ -174,12 +174,15 @@ app.post('/api/confessions/write', ensureDb, async (req, res) => {
 // A reader flags a whisper. Three flags against the same whisper silence its
 // author for a week, without the author ever being told.
 app.post('/api/confessions/report', ensureDb, reportLimiter, async (req, res) => {
-  const { id } = req.body || {};
+  const { id, reporter } = req.body || {};
   if (!id || typeof id !== 'string' || !UUID_RE.test(id.trim())) {
     return res.status(400).json({ error: 'Invalid or missing confession ID.' });
   }
+  const cleanReporter = (typeof reporter === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(reporter))
+    ? reporter
+    : null;
   try {
-    const result = await db.reportConfession(id.trim());
+    const result = await db.reportConfession(id.trim(), cleanReporter);
     return res.json({ success: true, reports: result.reports, silenced: result.silenced });
   } catch (err) {
     console.error('[POST /api/confessions/report]', err);

@@ -13,9 +13,11 @@ const MIN_POOL    = 60;
 // human whisper is always dealt before a permanent one.
 const HUMAN_KEY   = 'confessions:human';
 
-// Three reports against one whisper silence the hand that wrote it for a week.
-const REPORTS_TO_SILENCE = 3;
+// Five distinct readers must report a whisper before its hand is silenced.
+const REPORTS_TO_SILENCE = 5;
 const SILENCE_SECONDS    = 7 * 24 * 3600;
+// A single reader may report at most this many whispers per day.
+const REPORTS_PER_READER_PER_DAY = 5;
 
 // Key conventions:
 //   confession:{id}       → { id, text, createdAt } (with TTL)
@@ -431,17 +433,51 @@ async function addConfession(text, author) {
 }
 
 /**
- * Counts a report against a whisper. On the third one, the hand that wrote it
- * is silenced for a month — silently, so it keeps writing into nothing.
+ * Counts a report against a whisper. A reader can only report a given whisper
+ * once, and only a handful per day, so a single hand cannot silence another
+ * by spamming the button. Five distinct readers must report before the hand
+ * that wrote it goes quiet for a week.
  */
-async function reportConfession(id) {
+async function reportConfession(id, reporter) {
   const redis      = getRedis();
   const confession = await redis.get(`confession:${id}`);
   if (!confession) return { reports: 0, silenced: false };
 
-  const key   = `reports:${id}`;
-  const count = await redis.incr(key);
-  await redis.expire(key, TTL_SECONDS);
+  // Never let an author report their own whisper.
+  if (reporter && confession.author && reporter === confession.author) {
+    return { reports: 0, silenced: false, self: true };
+  }
+
+  // Per-reader daily cap: stops one reader from mass-reporting.
+  if (reporter) {
+    const day      = new Date().toISOString().slice(0, 10);
+    const dailyKey  = `reports:daily:${reporter}:${day}`;
+    const daily     = await redis.incr(dailyKey);
+    await redis.expire(dailyKey, 24 * 3600);
+    if (daily > REPORTS_PER_READER_PER_DAY) {
+      return { reports: 0, silenced: false, rateLimited: true };
+    }
+  }
+
+  // Distinct reporters only: a repeat report from the same reader is ignored.
+  const reportersKey = `reporters:${id}`;
+  if (reporter) {
+    const added = await redis.sadd(reportersKey, reporter);
+    await redis.expire(reportersKey, TTL_SECONDS);
+    if (added === 0) {
+      const count = await redis.scard(reportersKey);
+      return { reports: count, silenced: false, duplicate: true };
+    }
+  } else {
+    // Anonymous reader: count once per call, capped by the global rate limiter.
+    const key   = `reports:${id}`;
+    await redis.incr(key);
+    await redis.expire(key, TTL_SECONDS);
+  }
+
+  const count = reporter
+    ? await redis.scard(reportersKey)
+    : await redis.get(`reports:${id}`).then(v => Number(v) || 0);
 
   let silenced = false;
   if (count >= REPORTS_TO_SILENCE && confession.author) {
