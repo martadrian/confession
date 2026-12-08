@@ -4,9 +4,14 @@
 const { Redis } = require('@upstash/redis');
 const crypto = require('crypto');
 
+// A whisper nobody chose to read is erased after three days, on its own.
 const TTL_HOURS   = 72;
 const TTL_SECONDS = TTL_HOURS * 3600;
 const MIN_POOL    = 60;
+
+// Whispers written by real people, kept apart from the permanent ones so that a
+// human whisper is always dealt before a permanent one.
+const HUMAN_KEY   = 'confessions:human';
 
 // Three reports against one whisper silence the hand that wrote it for a week.
 const REPORTS_TO_SILENCE = 3;
@@ -250,9 +255,12 @@ const SEEDS = [
 async function ensureSeeds() {
   const redis  = getRedis();
   const allIds = await redis.smembers('confessions:index');
+  const human  = new Set(await redis.smembers(HUMAN_KEY));
 
+  // Only the permanent whispers count towards the pool: human ones come and go.
   let available = 0;
   for (const id of allIds) {
+    if (human.has(id)) continue;
     const locked = await redis.exists(`inflight:${id}`);
     if (!locked) available++;
   }
@@ -308,6 +316,7 @@ async function pruneIndex() {
     const exists = await redis.exists(`confession:${id}`);
     if (!exists) {
       await redis.srem('confessions:index', id);
+      await redis.srem(HUMAN_KEY, id);
     }
   }
 }
@@ -328,15 +337,12 @@ async function runMaintenance() {
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
- * Fetch a random available confession and lock it in-flight.
- * Returns { id, text } or null.
+ * Deals one whisper from a set of candidate ids, locking it in-flight.
+ * A whisper written by the reader is always skipped: nobody is shown their own.
  */
-async function getNextConfession() {
-  const redis  = getRedis();
-  const allIds = await redis.smembers('confessions:index');
-  if (!allIds || allIds.length === 0) return null;
-
-  const shuffled = [...allIds].sort(() => Math.random() - 0.5);
+async function dealFrom(redis, ids, readerAuthor) {
+  if (!ids || ids.length === 0) return null;
+  const shuffled = [...ids].sort(() => Math.random() - 0.5);
 
   for (const id of shuffled) {
     // NX = only set if key doesn't exist — atomic lock
@@ -347,6 +353,13 @@ async function getNextConfession() {
     if (!confession) {
       await redis.del(`inflight:${id}`);
       await redis.srem('confessions:index', id);
+      await redis.srem(HUMAN_KEY, id);
+      continue;
+    }
+
+    // Their own whisper: give the lock back and keep looking.
+    if (readerAuthor && confession.author && confession.author === readerAuthor) {
+      await redis.del(`inflight:${id}`);
       continue;
     }
 
@@ -354,6 +367,25 @@ async function getNextConfession() {
   }
 
   return null;
+}
+
+/**
+ * Fetch a random available confession and lock it in-flight.
+ *
+ * Real whispers go first. The permanent ones are only the last resort, for when
+ * nobody has written anything that this reader is allowed to see.
+ */
+async function getNextConfession(readerAuthor) {
+  const redis = getRedis();
+
+  const human = await dealFrom(redis, await redis.smembers(HUMAN_KEY), readerAuthor);
+  if (human) return human;
+
+  const all  = await redis.smembers('confessions:index');
+  const humanSet = new Set(await redis.smembers(HUMAN_KEY));
+  const seeds = all.filter(id => !humanSet.has(id));
+
+  return dealFrom(redis, seeds, readerAuthor);
 }
 
 async function purgeConfession(id) {
@@ -366,6 +398,7 @@ async function purgeConfession(id) {
   }
 
   await redis.srem('confessions:index', id);
+  await redis.srem(HUMAN_KEY, id);
   await redis.del(`inflight:${id}`);
   await redis.del(`confession:${id}`);
 
@@ -393,6 +426,7 @@ async function addConfession(text, author) {
     createdAt: nowSec()
   }, { ex: TTL_SECONDS });
   await redis.sadd('confessions:index', id);
+  await redis.sadd(HUMAN_KEY, id);
   return id;
 }
 

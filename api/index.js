@@ -101,7 +101,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 app.get('/api/confessions/next', ensureDb, readLimiter, async (req, res) => {
   try {
     if (Math.random() < 0.05) db.runMaintenance().catch(console.error);
-    const confession = await db.getNextConfession();
+    // Who is reading: a whisper is never dealt back to the hand that wrote it.
+    const reader = typeof req.query.author === 'string' ? req.query.author.trim() : '';
+    const confession = await db.getNextConfession(
+      /^[A-Za-z0-9-]{8,64}$/.test(reader) ? reader : null
+    );
     if (!confession) {
       return res.status(404).json({
         error: 'The void is quiet. There are no secrets left to absorb right now.'
