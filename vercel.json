@@ -16,6 +16,14 @@
       "dest": "api/index.js"
     },
     {
+      "src": "/privacy",
+      "dest": "/public/privacy.html"
+    },
+    {
+      "src": "/privacy/",
+      "dest": "/public/privacy.html"
+    },
+    {
       "src": "/styles.css",
       "dest": "/public/styles.css"
     },
