@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#030303">
+  <meta name="description" content="Hush child safety standards: zero tolerance for child sexual abuse and exploitation.">
+  <title>Child Safety Standards — Hush</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #e8e4dc;
+      --ash: #9a948a;
+      --dim: #6d6a63;
+      --bg: #030303;
+      --line: rgba(232, 228, 220, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: 'Space Mono', ui-monospace, Consolas, monospace;
+      font-size: 15px;
+      line-height: 1.75;
+      padding: 56px 22px 96px;
+    }
+    main { max-width: 680px; margin: 0 auto; }
+    .brand {
+      font-size: 12px;
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      color: var(--ash);
+      margin: 0 0 28px;
+    }
+    h1 {
+      font-size: 30px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--dim);
+      letter-spacing: 0.06em;
+      margin: 0 0 40px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+    h2 {
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ash);
+      margin: 40px 0 12px;
+      font-weight: 700;
+    }
+    p { margin: 0 0 14px; color: var(--ink); }
+    ul { margin: 0 0 14px; padding-left: 20px; }
+    li { margin: 0 0 10px; }
+    a { color: var(--ink); text-underline-offset: 3px; }
+    strong { font-weight: 700; }
+    .note {
+      border-left: 2px solid var(--line);
+      padding: 4px 0 4px 16px;
+      color: var(--ash);
+      margin: 22px 0;
+    }
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--dim);
+      letter-spacing: 0.06em;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <p class="brand">Hush</p>
+  <h1>Child Safety Standards</h1>
+  <p class="meta">Effective December 9, 2026 · Applies to the Hush Android app (com.hush.confession) and this website</p>
+
+  <p>Hush is a place for anonymous confessions written by adults. We have <strong>zero tolerance</strong> for child sexual abuse and exploitation (CSAE), including child sexual abuse material (CSAM). This page sets out the standards we apply, and what we do when content or a user breaks them.</p>
+
+  <h2>Our standards</h2>
+  <ul>
+    <li>Hush forbids any content that sexualizes, exploits, or abuses a child.</li>
+    <li>Hush forbids any content that advertises, requests, or points to CSAE or CSAM.</li>
+    <li>Hush forbids grooming, sextortion, and any attempt to contact a child for a sexual purpose.</li>
+    <li>Hush is for users aged 18 and over. It is not designed or intended for children.</li>
+  </ul>
+
+  <h2>How Hush limits the risk</h2>
+  <ul>
+    <li><strong>Text only.</strong> The app accepts written whispers. It has no photo, video, audio, or file upload, so images cannot be shared.</li>
+    <li><strong>No profiles and no messaging.</strong> Users have no names, no profiles, and no way to reply to each other or to send a private message.</li>
+    <li><strong>Age gate.</strong> The store listing marks Hush as 18+.</li>
+    <li><strong>Rate limits.</strong> The API limits how often a device can post, to slow down abuse.</li>
+  </ul>
+
+  <h2>Reporting</h2>
+  <p>Every whisper has a report control. A reader can report a whisper in one tap. Reports are deduplicated per reporter.</p>
+  <p>A whisper that receives reports from five different readers is removed automatically. Reports of suspected CSAE are treated as urgent and are reviewed and removed as fast as possible, ahead of that threshold.</p>
+  <p>You can also report a whisper or a user directly by email: <a href="mailto:chigoziemartins00@gmail.com">chigoziemartins00@gmail.com</a>. Tell us the whisper text and the approximate time, and we will act on it.</p>
+
+  <h2>Removal and enforcement</h2>
+  <ul>
+    <li>Content that breaks these standards is deleted from our database. Deletion is permanent.</li>
+    <li>Whispers that are never read expire automatically after 72 hours.</li>
+    <li>Reported and removed whispers are not shown to other readers while a decision is pending.</li>
+    <li>We keep no account to suspend, because Hush has no accounts. We block the device token and the content instead, and we remove the content.</li>
+  </ul>
+
+  <h2>Cooperation with authorities</h2>
+  <p>We comply with child safety laws. When we find or are told about apparent CSAM, we remove it and report it to the appropriate authority, such as the relevant national hotline and, where the law requires it, to law enforcement. We keep the minimum records needed to support an investigation, and we share them only when the law requires it.</p>
+
+  <h2>Contact</h2>
+  <p>Child safety questions, and reports of CSAE: <a href="mailto:chigoziemartins00@gmail.com">chigoziemartins00@gmail.com</a>. We aim to answer within 24 hours.</p>
+
+  <h2>Changes</h2>
+  <p>These standards apply to all users of Hush. We will update this page if our practices change, and the effective date above will change with it.</p>
+
+  <footer>Hush — what is read is released.</footer>
+</main>
+</body>
+</html>

@@ -24,6 +24,14 @@
       "dest": "/public/privacy.html"
     },
     {
+      "src": "/child-safety",
+      "dest": "/public/child-safety.html"
+    },
+    {
+      "src": "/child-safety/",
+      "dest": "/public/child-safety.html"
+    },
+    {
       "src": "/styles.css",
       "dest": "/public/styles.css"
     },
